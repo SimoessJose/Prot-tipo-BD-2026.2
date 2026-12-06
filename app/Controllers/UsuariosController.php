@@ -1,87 +1,50 @@
 <?php
-
 namespace App\Controllers;
 
-use App\Core\App;
-use Exception;
+use App\Models\Cliente;
+use PDOException;
 
 class UsuariosController
 {
-    public function index()
+    public function index(): void
     {
-        $page = 1;
-        if (isset($_GET['paginacaoNumero']) && !empty($_GET['paginacaoNumero'])) {
-            $page = intval($_GET['paginacaoNumero']);
-
-            if ($page <= 0) {
-                return redirect('admin/crudUsuarios');
+        $nome = is_string($_GET['search'] ?? null) ? trim($_GET['search']) : '';
+        $mensagem = isset($_GET['salvo']) ? 'Cliente cadastrado.' : '';
+        $usuarios = null;
+        try {
+            if ($nome !== '') {
+                $usuarios = Cliente::buscarPorNome($nome);
             }
+        } catch (PDOException $erro) {
+            error_log($erro->getMessage());
+            $mensagem = 'Não foi possível consultar o banco.';
         }
-
-        $itensPage = 5;
-        $inicio = $itensPage * $page - $itensPage;
-        $rows_count = App::get('database')->countAll('usuarios');
-
-        if ($inicio > $rows_count) {
-            return redirect('admin/crudUsuarios');
-        }
-
-        if (isset($_GET['search']) && !empty($_GET['search'])) {
-            $usuarios = App::get('database')->selectAllWithSearch('usuarios', 'nome', $_GET['search'], $inicio, $itensPage);
-            $rows_count = App::get('database')->countAllWithSearch('usuarios', 'nome', $_GET['search']);
-        } else {
-            $usuarios = App::get('database')->selectAll('usuarios', $inicio, $itensPage, null);
-        }
-
-        $total_pages = max(1, ceil($rows_count / $itensPage));
-
-        if ($page > $total_pages) {
-            header('Location: /crudUsuarios?paginacaoNumero=1');
-            exit;
-        }
-
-        // Send them to the Crud Usuarios page in Compact
-        return view('admin/crudUsuarios', compact('usuarios', 'page', 'total_pages'));
+        require __DIR__ . '/../views/admin/crudUsuarios.view.php';
     }
 
-    public function store()
+    public function create(array $dados = [], string $mensagem = ''): void
     {
-        $parameters = [
-            'nome' => $_POST['nome'],
-            'email' => $_POST['email'],
-            'senha' => $_POST['senha'],
-        ];
-
-        App::get('database')->insert('usuarios', $parameters);
-        
-        header('Location: /crudUsuarios');
+        require __DIR__ . '/../views/admin/criarUsuario.view.php';
     }
 
-    public function edit()
+    public function store(): void
     {
-        $parameters = [
-            'nome' => $_POST['nome'],
-            'email' => $_POST['email'],
-            'senha' => $_POST['senha'],
-        ];
-
-        $id = $_POST['id'];
-
-        App::get('database')->update('usuarios', $id, $parameters);
-
-        header('Location: /crudUsuarios');
-    }
-    
-    public function delete()
-    {
-        $id = $_POST['id'];
-
-        App::get('database')->delete('usuarios', $id);
-
-        header('Location: /crudUsuarios');
+        $dados = [];
+        foreach (['nome_completo', 'cpf', 'email', 'telefone', 'endereco'] as $campo) {
+            $dados[$campo] = is_string($_POST[$campo] ?? null) ? trim($_POST[$campo]) : '';
+        }
+        if (in_array('', $dados, true) || !preg_match('/^[0-9]{11}$/D', $dados['cpf'])
+            || !filter_var($dados['email'], FILTER_VALIDATE_EMAIL)) {
+            $this->create($dados, 'Preencha os campos com um CPF de 11 dígitos e um e-mail válido.');
+            return;
+        }
+        try {
+            Cliente::cadastrar($dados);
+            header('Location: /crudUsuarios?salvo=1', true, 303);
+        } catch (PDOException $erro) {
+            error_log($erro->getMessage());
+            $this->create($dados, $erro->getCode() === '23505'
+                ? 'Já existe um cadastro com esses dados.' : 'Não foi possível salvar o cadastro.');
+        }
     }
 }
-
-
-
-?>

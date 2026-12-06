@@ -1,80 +1,20 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="UTF-8">
-    <title>CRUD Usuarios</title>
-    <!-- Bootstrap CSS -->
-    <link rel="stylesheet" type="text/css" href="/public/css/crudUsuarios.css">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body>
-    <?php require('app\views\admin\modais\header.php'); ?>
-    <header class="bg-primary text-white text-center py-3">
-        <h1>Bem vindo ao CRUD Usuarios</h1>
-    </header>
-
-    <main class="container my-4">
-        <!-- Barra de Pesquisa-->
-        <form class="d-flex mb-4" method="GET" action="/crudUsuarios/search">
-            <input class="form-control me-2" type="search" placeholder="Pesquisar usuários" aria-label="Search" name="search">
-            <button class="btn btn-outline-success" type="submit">Pesquisar</button>
-        </form>
-
-        <table class="table table-striped table-bordered">
-            <thead class="table-dark">
-                <tr>
-                    <th>ID</th>
-                    <th>Nome</th>
-                    <th>Email</th>
-                    <th>Opções</th>
-                </tr>
-            </thead>
-            <tbody>
-                <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#criarmodal">Criar</button>
-                <?php if (!empty($usuarios) && is_array($usuarios)): ?>
-                    <?php foreach($usuarios as $usuario): ?>
-                        <tr>
-                            <td><?= $usuario->id ?></td>
-                            <td><?= $usuario->nome ?></td>
-                            <td><?= $usuario->email ?></td>
-                            <td>
-                                <button type="button" class="btn btn-info" data-bs-toggle="modal" data-bs-target="#visualizarModal-<?= $usuario->id ?>">Visualizar</button> 
-                                <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#editarModal-<?= $usuario->id ?>">Editar</button> 
-                                <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deletarModal-<?= $usuario->id ?>">Deletar</button>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                <?php else: ?>
-                    <tr>
-                        <td colspan="4" class="text-center">Nenhum usuário encontrado.</td>
-                    </tr>
-                <?php endif; ?>
-            </tbody>
-        </table>
-    </main>
-    <?php foreach($usuarios as $usuario): ?>
-
-            <!-- Modal Visualizar -->
-            <?php require('app\views\admin\modais\usuarios\modal_visualizar.php'); ?>
-
-            <!-- Modal Editar -->
-            <?php require('app\views\admin\modais\usuarios\modal_editar.php'); ?>
-            
-
-            <!-- Modal Deletar -->
-            <?php require('app\views\admin\modais\usuarios\modal_deletar.php'); ?>
-       
-    <?php endforeach; ?>
-    
-    <!-- Paginacao -->
-    <?php require('app\views\admin\modais\paginacao.php'); ?>
-
-    
-  <!-- Modal Criar -->
-  <?php require('app\views\admin\modais\usuarios\modal_criar.php'); ?>
-
-    <!-- Bootstrap JS (optional, for interactive components) -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
-
+<?php $titulo = 'Usuários da farmácia'; require __DIR__ . '/header.php'; ?>
+<form action="/crudUsuarios/search" method="get">
+    <label for="search">Pesquisar clientes pelo nome</label>
+    <input id="search" name="search" type="search" value="<?= h($nome) ?>" required>
+    <button>Pesquisar</button>
+</form>
+<p><a href="/crudUsuarios/create">Cadastrar cliente</a></p>
+<?php if ($usuarios !== null): ?>
+<table>
+    <caption>Clientes encontrados</caption>
+    <thead><tr><th>ID</th><th>Nome</th><th>CPF</th><th>E-mail</th><th>Telefone</th><th>Endereço</th></tr></thead>
+    <tbody>
+    <?php foreach ($usuarios as $usuario): ?>
+        <tr><?php foreach ($usuario as $valor): ?><td><?= h((string) $valor) ?></td><?php endforeach ?></tr>
+    <?php endforeach ?>
+    <?php if (!$usuarios): ?><tr><td colspan="6">Nenhum cliente encontrado.</td></tr><?php endif ?>
+    </tbody>
+</table>
+<?php endif ?>
+</main></body></html>
