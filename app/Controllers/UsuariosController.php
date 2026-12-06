@@ -43,8 +43,12 @@ class UsuariosController
             header('Location: /crudUsuarios?salvo=1', true, 303);
         } catch (PDOException $erro) {
             error_log($erro->getMessage());
-            $this->create($dados, $erro->getCode() === '23505'
-                ? 'Já existe um cadastro com esses dados.' : 'Não foi possível salvar o cadastro.');
+            $mensagem = match ($erro->getCode()) {
+                '23505' => 'CPF ou e-mail já cadastrado.',
+                '22001' => 'Um dos campos ultrapassa o tamanho permitido.',
+                default => 'Não foi possível salvar o cadastro.',
+            };
+            $this->create($dados, $mensagem);
         }
     }
 }

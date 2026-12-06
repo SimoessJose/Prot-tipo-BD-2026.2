@@ -9,14 +9,40 @@ cd ~/Prot-tipo-BD-2026.2/app
 ./testar.sh
 ```
 
-No Arch Linux, o pacote do driver é `php-pgsql`. O script inicializa um banco local em `~/.local/share/farmacia-demo` (ou em `$XDG_DATA_HOME/farmacia-demo`), cria as tabelas da demonstração e inicia o PHP. Abra http://127.0.0.1:8000/crudUsuarios. Use Ctrl+C para encerrar. Os cadastros persistem entre execuções.
+No Arch Linux, o pacote do driver é `php-pgsql`. O script usa o cluster em `${XDG_DATA_HOME:-$HOME/.local/share}/farmacia-demo` e abre o banco `farmacia_e6`. Na primeira execução, instala o esquema e a carga do grupo, incluindo 200 mil vendas geradas. Nas próximas execuções, reutiliza os dados. Os cadastros feitos com a versão anterior continuam no banco `postgres` do mesmo cluster. Abra http://127.0.0.1:8000/crudUsuarios e pesquise por **Carlos** para conferir a carga. Use Ctrl+C para encerrar.
 
-Para usar um banco PostgreSQL existente, configure PGHOST, PGPORT, PGDATABASE, PGUSER e as credenciais de acesso. Na pasta app, com as tabelas pessoa e cliente do projeto já criadas, execute `php -d extension=pdo_pgsql -S 127.0.0.1:8000 -t public` (omita `-d extension=pdo_pgsql` se a extensão já estiver habilitada).
+## Scripts do grupo
+
+O instalador `sql/instalar.sql` executa o esquema (01), a carga (02), as duas visões (05), os cinco gatilhos (06) e os três índices (07) na mesma transação. Uma instalação interrompida pode ser repetida. As consultas e os testes do trabalho também ficam disponíveis pelo terminal.
+
+Com a demonstração aberta, rode em um segundo terminal:
+
+```bash
+cd ~/Prot-tipo-BD-2026.2/app
+export PGHOST="${XDG_DATA_HOME:-$HOME/.local/share}/farmacia-demo" PGPORT=55432
+export PGUSER="$(id -un)" PGDATABASE=farmacia_e6
+psql -X -v ON_ERROR_STOP=1 -f sql/04_consultas.sql
+```
+
+O arquivo 04 contém as 14 consultas do relatório. Para reproduzir os testes em uma cópia descartável, crie um banco novo. Execute o 03 após a carga para observar as restrições originais, antes de instalar os gatilhos. Os erros esperados estão descritos junto a cada teste.
+
+```bash
+createdb farmacia_e6_testes
+export PGDATABASE=farmacia_e6_testes
+psql -X -1 -v ON_ERROR_STOP=1 -f sql/01_esquema.sql -f sql/02_carga.sql
+psql -X -f sql/03_verificacao.sql
+psql -X -v ON_ERROR_STOP=1 -f sql/05_visoes.sql -f sql/verificacao/05_atualizacao_visao.sql
+psql -X -v ON_ERROR_STOP=1 -f sql/06_triggers.sql
+psql -X -f sql/verificacao/06_testes_triggers.sql
+psql -X -v ON_ERROR_STOP=1 -f sql/07_indices.sql
+```
+
+Para usar outro servidor, configure PGHOST, PGPORT, PGDATABASE, PGUSER e as credenciais. Em um banco vazio, rode `psql -X -f sql/instalar.sql`. Em um banco que já contém o esquema completo do grupo, inicie o PHP diretamente. Na pasta app, o comando é `php -d extension=pdo_pgsql -S 127.0.0.1:8000 -t public` (omita `-d extension=pdo_pgsql` se a extensão já estiver habilitada).
 
 ## Testar as duas telas
 
 1. Na página **Usuários da farmácia**, abra **Cadastrar cliente**. Use, por exemplo, Ana Oliveira, CPF fictício 12345678901, ana@example.org, telefone 3233334444 e endereço Rua A, 10. Clique em **Cadastrar**. A aplicação confirma a gravação na página de consulta.
-2. Pesquise por **olive**. A tabela deve mostrar Ana Oliveira com os dados cadastrados. Pesquise por um nome inexistente para ver o resultado vazio. Para repetir o cadastro, use outro CPF de 11 dígitos.
+2. Pesquise por **olive**. A tabela deve mostrar Ana Oliveira com os dados cadastrados. Pesquise por um nome inexistente para ver o resultado vazio. Para repetir o cadastro, use outro CPF de 11 dígitos e outro e-mail.
 
 ## Seção 9 do relatório
 
